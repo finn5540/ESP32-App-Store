@@ -1,0 +1,13 @@
+
+{
+  "format_version": 1,
+  "store_name": "ESP32 App Store",
+  "apps": [
+    {
+      "id": "gallery",
+      "name": "Gallery",
+      "version": "1.0.0",
+      "manifest": "apps/gallery/manifest.json"
+    }
+  ]
+}
