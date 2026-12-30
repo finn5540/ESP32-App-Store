@@ -1,0 +1,19 @@
+
+{
+  "id": "gallery",
+  "name": "Gallery",
+  "version": "1.0.0",
+  "runtime": "esp32-ui",
+  "screens": [
+    {
+      "id": "library",
+      "title": "Gallery",
+      "source": "sd:/FILES/",
+      "actions": [
+        "browse_images",
+        "open_image",
+        "set_wallpaper"
+      ]
+    }
+  ]
+}
