@@ -1,0 +1,35 @@
+
+{
+  "screen": {
+    "background": "wallpaper",
+    "title": "Gallery",
+    "layout": "grid",
+    "columns": 3,
+    "image_source": "sd:/FILES/",
+    "image_format": [
+      "BMP",
+      "JPG",
+      "JPEG",
+      "PNG"
+    ]
+  },
+  "controls": [
+    {
+      "id": "open",
+      "type": "image_viewer",
+      "action": "open_selected_image"
+    },
+    {
+      "id": "wallpaper",
+      "type": "button",
+      "label": "Set as wallpaper",
+      "action": "set_wallpaper"
+    },
+    {
+      "id": "back",
+      "type": "button",
+      "label": "Back",
+      "action": "return_home"
+    }
+  ]
+}
