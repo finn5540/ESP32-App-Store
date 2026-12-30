@@ -1,0 +1,18 @@
+
+{
+  "format_version": 1,
+  "id": "gallery",
+  "name": "Gallery",
+  "version": "1.0.0",
+  "description": "Browse pictures on the SD card, view them, and set a picture as wallpaper.",
+  "category": "Media",
+  "icon": "icon.bmp",
+  "entry": null,
+  "files": [
+    "icon.bmp"
+  ],
+  "permissions": [
+    "sd_read",
+    "wallpaper_write"
+  ]
+}
