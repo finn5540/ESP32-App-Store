@@ -7,8 +7,8 @@
 
 // =====================================================
 // UNIVERSAL ESP32 APP RUNTIME
-// Display: LovyanGFX-compatible
-// JSON: ArduinoJson 7
+// Compatible with LovyanGFX-style displays.
+// Requires ArduinoJson 7.
 // =====================================================
 
 template <typename DisplayType>
@@ -18,6 +18,9 @@ public:
     using ActionCallback =
         void (*)(const String&, const String&);
 
+    using ImageCallback =
+        bool (*)(const char*, int, int, int, int);
+
     AppRuntime(DisplayType& display, fs::FS& filesystem)
         : _display(display), _fs(filesystem) {}
 
@@ -25,12 +28,12 @@ public:
     // INITIALIZE
     // -------------------------------------------------
 
-    bool begin(const char* catalog = "/catalog.json") {
+    bool begin(const char* catalogPath = "/catalog.json") {
 
-        _catalogPath = catalog;
+        _catalogPath = catalogPath;
 
         if (!_fs.exists(_catalogPath)) {
-            Serial.println("Runtime: catalog missing");
+            Serial.println("APP RUNTIME: catalog missing");
             return false;
         }
 
@@ -43,17 +46,34 @@ public:
         file.close();
 
         if (error) {
-            Serial.println("Runtime: invalid catalog");
+            Serial.println("APP RUNTIME: catalog JSON error");
             return false;
         }
 
         JsonArray apps = doc["apps"].as<JsonArray>();
 
+        if (apps.isNull()) return false;
+
         _appCount = apps.size();
 
-        Serial.printf("Runtime: %d apps found\n", _appCount);
+        Serial.printf(
+            "APP RUNTIME: %d apps available\n",
+            _appCount
+        );
 
         return true;
+    }
+
+    // -------------------------------------------------
+    // CALLBACKS
+    // -------------------------------------------------
+
+    void setActionCallback(ActionCallback callback) {
+        _actionCallback = callback;
+    }
+
+    void setImageCallback(ImageCallback callback) {
+        _imageCallback = callback;
     }
 
     // -------------------------------------------------
@@ -65,28 +85,15 @@ public:
     }
 
     String getAppId(int index) {
-        JsonDocument doc;
-
-        File file = _fs.open(_catalogPath, FILE_READ);
-        if (!file) return "";
-
-        if (deserializeJson(doc, file)) {
-            file.close();
-            return "";
-        }
-
-        file.close();
-
-        JsonArray apps = doc["apps"].as<JsonArray>();
-
-        if (index < 0 || index >= (int)apps.size()) {
-            return "";
-        }
-
-        return apps[index]["id"].as<String>();
+        return getCatalogValue(index, "id");
     }
 
     String getAppName(int index) {
+        return getCatalogValue(index, "name");
+    }
+
+    String getCatalogValue(int index, const char* key) {
+
         JsonDocument doc;
 
         File file = _fs.open(_catalogPath, FILE_READ);
@@ -105,7 +112,7 @@ public:
             return "";
         }
 
-        return apps[index]["name"].as<String>();
+        return apps[index][key] | "";
     }
 
     // -------------------------------------------------
@@ -133,8 +140,9 @@ public:
         String manifestPath;
 
         for (JsonObject app : apps) {
-            if (app["id"].as<String>() == appId) {
-                manifestPath = app["manifest"].as<String>();
+
+            if (String(app["id"] | "") == appId) {
+                manifestPath = app["manifest"] | "";
                 break;
             }
         }
@@ -155,28 +163,36 @@ public:
 
         if (error) return false;
 
-        if (manifest["id"].as<String>() != appId) {
+        if (String(manifest["id"] | "") != appId) {
             return false;
         }
 
-        String folder = manifestPath.substring(
-            0, manifestPath.lastIndexOf('/')
-        );
+        int slash = manifestPath.lastIndexOf('/');
+
+        if (slash < 0) return false;
+
+        String folder = manifestPath.substring(0, slash);
 
         _uiPath = folder + "/ui.json";
 
-        if (!_fs.exists(_uiPath)) return false;
+        if (!_fs.exists(_uiPath)) {
+            Serial.println("APP RUNTIME: ui.json missing");
+            return false;
+        }
 
         _currentAppId = appId;
         _running = true;
 
         draw();
 
+        Serial.print("APP RUNTIME: launched ");
+        Serial.println(appId);
+
         return true;
     }
 
     // -------------------------------------------------
-    // DRAW INTERFACE
+    // DRAW SCREEN
     // -------------------------------------------------
 
     void draw() {
@@ -191,7 +207,10 @@ public:
         DeserializationError error = deserializeJson(doc, file);
         file.close();
 
-        if (error) return;
+        if (error) {
+            Serial.println("APP RUNTIME: UI JSON error");
+            return;
+        }
 
         JsonObject screen = doc["screen"];
 
@@ -201,7 +220,7 @@ public:
 
         _display.setTextColor(0xFFFF, 0x0000);
         _display.setTextSize(2);
-        _display.drawString(title, 10, 10);
+        _display.drawString(title, 8, 5);
 
         JsonArray elements = doc["elements"].as<JsonArray>();
 
@@ -211,43 +230,46 @@ public:
     }
 
     // -------------------------------------------------
-    // ELEMENT RENDERER
+    // UNIVERSAL ELEMENT RENDERER
     // -------------------------------------------------
 
     void drawElement(JsonObject element) {
 
         String type = element["type"] | "";
 
-        int x = element["x"] | 10;
-        int y = element["y"] | 50;
+        int x = element["x"] | 5;
+        int y = element["y"] | 40;
         int w = element["width"] | 100;
         int h = element["height"] | 35;
 
         if (type == "label") {
 
-            String text = element["text"] | "";
+            String value = element["text"] | "";
 
             uint16_t color = element["color"] | 0xFFFF;
 
+            int size = element["size"] | 1;
+
             _display.setTextColor(color, 0x0000);
-            _display.setTextSize(element["size"] | 1);
-            _display.drawString(text, x, y);
+            _display.setTextSize(size);
+            _display.drawString(value, x, y);
         }
 
         else if (type == "button") {
 
-            String text = element["text"] | "Button";
+            String value = element["text"] | "Button";
 
-            _display.drawRect(x, y, w, h, 0xFFFF);
+            _display.drawRoundRect(
+                x, y, w, h, 4, 0xFFFF
+            );
 
             _display.setTextColor(0xFFFF, 0x0000);
             _display.setTextSize(1);
 
             _display.drawCentreString(
-                text,
+                value,
                 x + w / 2,
-                y + h / 2 - 4,
-                1
+                y + h / 2 - 4
             );
         }
 
@@ -255,19 +277,15 @@ public:
 
             String path = element["source"] | "";
 
-            if (path.length()) {
+            if (path.length() && _imageCallback) {
+
                 if (!path.startsWith("/")) {
                     path = "/" + path;
                 }
 
-                if (_fs.exists(path)) {
-                    _display.drawBmpFile(
-                        _fs,
-                        path.c_str(),
-                        x,
-                        y
-                    );
-                }
+                _imageCallback(
+                    path.c_str(), x, y, w, h
+                );
             }
         }
 
@@ -303,6 +321,8 @@ public:
         int cellHeight
     ) {
 
+        if (!_imageCallback || columns <= 0) return;
+
         File dir = _fs.open(directory);
 
         if (!dir || !dir.isDirectory()) {
@@ -320,9 +340,9 @@ public:
             String upper = name;
             upper.toUpperCase();
 
-            bool isBmp = upper.endsWith(".BMP");
+            bool supported = upper.endsWith(".BMP");
 
-            if (!entry.isDirectory() && isBmp) {
+            if (!entry.isDirectory() && supported) {
 
                 int col = index % columns;
                 int row = index / columns;
@@ -336,11 +356,12 @@ public:
                     path = directory + path;
                 }
 
-                _display.drawBmpFile(
-                    _fs,
+                _imageCallback(
                     path.c_str(),
                     x,
-                    y
+                    y,
+                    cellWidth,
+                    cellHeight
                 );
 
                 index++;
@@ -379,8 +400,8 @@ public:
 
             if (type != "button") continue;
 
-            int bx = element["x"] | 10;
-            int by = element["y"] | 50;
+            int bx = element["x"] | 5;
+            int by = element["y"] | 40;
             int bw = element["width"] | 100;
             int bh = element["height"] | 35;
 
@@ -394,8 +415,11 @@ public:
                     return true;
                 }
 
-                if (_callback && action.length()) {
-                    _callback(_currentAppId, action);
+                if (_actionCallback && action.length()) {
+                    _actionCallback(
+                        _currentAppId,
+                        action
+                    );
                 }
 
                 return true;
@@ -406,18 +430,11 @@ public:
     }
 
     // -------------------------------------------------
-    // CALLBACK
-    // -------------------------------------------------
-
-    void setActionCallback(ActionCallback callback) {
-        _callback = callback;
-    }
-
-    // -------------------------------------------------
     // CLOSE
     // -------------------------------------------------
 
     void close() {
+
         _running = false;
         _currentAppId = "";
         _uiPath = "";
@@ -444,5 +461,6 @@ private:
 
     bool _running = false;
 
-    ActionCallback _callback = nullptr;
+    ActionCallback _actionCallback = nullptr;
+    ImageCallback _imageCallback = nullptr;
 };
