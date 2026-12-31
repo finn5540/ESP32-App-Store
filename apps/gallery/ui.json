@@ -1,34 +1,34 @@
 
 {
   "screen": {
-    "background": "wallpaper",
     "title": "Gallery",
-    "layout": "grid",
-    "columns": 3,
-    "image_source": "sd:/FILES/",
-    "image_format": [
-      "BMP",
-      "JPG",
-      "JPEG",
-      "PNG"
-    ]
+    "background": "#000000"
   },
-  "controls": [
+  "elements": [
     {
-      "id": "open",
-      "type": "image_viewer",
-      "action": "open_selected_image"
+      "type": "label",
+      "text": "Your pictures",
+      "x": 10,
+      "y": 38,
+      "size": 1,
+      "color": 65535
     },
     {
-      "id": "wallpaper",
-      "type": "button",
-      "label": "Set as wallpaper",
-      "action": "set_wallpaper"
+      "type": "image_grid",
+      "source": "/FILES/",
+      "x": 10,
+      "y": 60,
+      "columns": 3,
+      "cell_width": 100,
+      "cell_height": 65
     },
     {
-      "id": "back",
       "type": "button",
-      "label": "Back",
+      "text": "Back",
+      "x": 10,
+      "y": 200,
+      "width": 85,
+      "height": 30,
       "action": "return_home"
     }
   ]
