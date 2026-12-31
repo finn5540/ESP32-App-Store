@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "sd_card": "read_write",
+    "wallpaper": "write",
+    "display": "control"
+  }
+}
