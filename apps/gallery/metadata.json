@@ -1,0 +1,16 @@
+{
+  "id": "gallery",
+  "name": "Gallery",
+  "version": "1.0.0",
+  "developer": "ESP32 App Store",
+  "type": "third-party",
+  "runtime": "esp32-ui",
+  "icon": "icon.bmp",
+  "storage": "/FILES/",
+  "features": [
+    "image_browsing",
+    "image_viewing",
+    "wallpaper_selection",
+    "image_to_video"
+  ]
+}
