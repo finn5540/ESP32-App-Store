@@ -1,0 +1,25 @@
+{
+  "actions": [
+    {
+      "id": "browse_images",
+      "type": "list_files",
+      "directory": "/FILES/",
+      "filter": [".BMP", ".JPG", ".JPEG", ".PNG"]
+    },
+    {
+      "id": "open_image",
+      "type": "open_image",
+      "source": "selected_file"
+    },
+    {
+      "id": "set_wallpaper",
+      "type": "set_wallpaper",
+      "source": "selected_file",
+      "destination": "/DDLJ.BMP"
+    },
+    {
+      "id": "return_home",
+      "type": "return_home"
+    }
+  ]
+}
